@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTITVA — The Design Engine</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+  <div id="app">
+
+    <div id="toolbar">
+      <button id="tool-cursor" class="active">Cursor</button>
+      <button id="tool-rect">Rectangle</button>
+      <button id="tool-text">Text</button>
+    </div>
+
+
+    <div id="workspace">
+
+      <div id="layers-panel">
+        <h3>Layers</h3>
+        <ul id="layers-list"></ul>
+        <button id="layer-up">⬆ Move Up</button>
+        <button id="layer-down">⬇ Move Down</button>
+      </div>
+
+
+      <div id="canvas"></div>
+
+
+      <div id="properties">
+        <h3>Properties</h3>
+
+        <div>
+          <label>Width</label>
+          <input type="number" id="prop-width" min="1" />
+        </div>
+
+        <div>
+          <label>Height</label>
+          <input type="number" id="prop-height" min="1" />
+        </div>
+
+        <div>
+          <label>Background Color</label>
+          <input type="color" id="prop-bg" value="#999999" />
+        </div>
+        <div>
+          <label>Background Opacity <span id="bg-opacity-value">100%</span></label>
+          <input type="range" id="bg-prop-opacity" min="0" max="100" value="100" />
+        </div>
+
+        <div>
+          <label>Text Content</label>
+          <input type="text" id="prop-text" disabled />
+        </div>
+
+        <div>
+          <label>Font Size</label>
+          <input type="number" id="prop-font-size" min="8" max="200" disabled />
+        </div>
+
+        <div>
+          <label>Font Color</label>
+          <input type="color" id="prop-font-color" value="#ffffff" disabled />
+        </div>
+
+        <div>
+          <label>Rotation (degrees)</label>
+          <input type="number" id="prop-rotation" min="-360" max="360" value="0" />
+        </div>
+        <div>
+          <label>Opacity <span id="opacity-value">100%</span></label>
+          <input type="range" id="prop-opacity" min="0" max="100" value="100" />
+        </div>
+      </div>
+    </div>
+
+
+    <div id="export">
+      <button id="export-json"> Export JSON</button>
+      <button id="export-html"> Export HTML</button>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
