@@ -17,7 +17,6 @@ let currentRotation = 0;
 
 let elementCounter = 0;
 
-
 const canvas = document.getElementById("canvas");
 const layersList = document.getElementById("layers-list");
 const propWidth = document.getElementById("prop-width");
@@ -29,8 +28,8 @@ const propFontColor = document.getElementById("prop-font-color");
 const propRotation = document.getElementById("prop-rotation");
 const propOpacity = document.getElementById("prop-opacity");
 const opacityValue = document.getElementById("opacity-value");
-const bgOpacityInput = document.getElementById("bg-prop-opacity")
-const bgOpacityValue = document.getElementById("bg-opacity-value")
+const bgOpacityInput = document.getElementById("bg-prop-opacity");
+const bgOpacityValue = document.getElementById("bg-opacity-value");
 
 function toolSelection() {
   document.getElementById("tool-cursor").onclick = () => {
@@ -53,7 +52,7 @@ function toolSelection() {
     updateToolbarActive();
   };
 }
-toolSelection()
+toolSelection();
 
 function updateToolbarActive() {
   document.querySelectorAll("#toolbar button").forEach((btn) => {
@@ -69,12 +68,11 @@ function updateToolbarActive() {
   }
 }
 
-// layer 
+// layer
 function updateLayersPanel() {
   layersList.innerHTML = "";
   const elements = Array.from(document.querySelectorAll(".element"));
   // console.log(elements);
-
 
   const reversed = elements.slice().reverse();
   // console.log(reversed);
@@ -128,50 +126,70 @@ document.getElementById("layer-down").onclick = () => {
     const prevElement = elements[currentIndex - 1];
     canvas.insertBefore(selectedElement, prevElement);
     updateLayersPanel();
-    saveToLocalStorage();// local storag save 
+    saveToLocalStorage(); // local storag save
   }
 };
 
-// properties 
+// properties
 function updatePropertiesPanel() {
   if (!selectedElement) {
     propWidth.value = "";
     propHeight.value = "";
     propBg.value = "#999999";
-    bgOpacityInput.value = "100";
+
+    bgOpacityInput.value = 100;
     bgOpacityValue.textContent = "100%";
+
+    propOpacity.value = 100;
+    opacityValue.textContent = "100%";
+
     propText.value = "";
     propText.disabled = true;
+
     propFontSize.value = "";
     propFontSize.disabled = true;
+
     propFontColor.value = "#000000";
     propFontColor.disabled = true;
-    propRotation.value = "0";
+
+    propRotation.value = 0;
     return;
   }
 
+  // width / height
   propWidth.value = parseInt(selectedElement.style.width) || 0;
   propHeight.value = parseInt(selectedElement.style.height) || 0;
 
+  // background color
   const bgColor = selectedElement.style.backgroundColor || "#999999";
   propBg.value = rgbToHex(bgColor);
-  
-  // Extract background opacity from rgba if present
-  const bgOpacity = extractOpacityFromRgba(bgColor);
+
+  // ✅ background opacity (ONLY from dataset)
+  const bgOpacity = selectedElement.dataset.bgOpacity
+    ? parseFloat(selectedElement.dataset.bgOpacity)
+    : 1;
+
   const bgOpacityPercent = Math.round(bgOpacity * 100);
   bgOpacityInput.value = bgOpacityPercent;
   bgOpacityValue.textContent = bgOpacityPercent + "%";
 
+  // rotation
   const transform = selectedElement.style.transform || "";
   const rotateMatch = transform.match(/rotate\((-?\d+(?:\.\d+)?)deg\)/);
   const rotation = rotateMatch ? parseFloat(rotateMatch[1]) : 0;
   propRotation.value = Math.round(rotation);
 
-  const opacity = selectedElement.style.opacity !== "" ? parseFloat(selectedElement.style.opacity) : 1;
-  const opacityPercent = Math.round(opacity * 100);
-  propOpacity.value = opacityPercent;
-  opacityValue.textContent = opacityPercent + "%";
+  // ✅ element opacity (ONLY from style.opacity)
+  const elOpacity =
+    selectedElement.style.opacity !== ""
+      ? parseFloat(selectedElement.style.opacity)
+      : 1;
 
+  const elOpacityPercent = Math.round(elOpacity * 100);
+  propOpacity.value = elOpacityPercent;
+  opacityValue.textContent = elOpacityPercent + "%";
+
+  // text-specific properties
   if (selectedElement.dataset.type === "text") {
     propText.value = selectedElement.innerText;
     propText.disabled = false;
@@ -186,8 +204,10 @@ function updatePropertiesPanel() {
   } else {
     propText.value = "";
     propText.disabled = true;
+
     propFontSize.value = "";
     propFontSize.disabled = true;
+
     propFontColor.value = "#000000";
     propFontColor.disabled = true;
   }
@@ -213,23 +233,31 @@ function hexToRgba(hex, opacity) {
   return `rgba(${r}, ${g}, ${b}, ${opacity})`;
 }
 
-function extractOpacityFromRgba(rgbaString) {
-  const match = rgbaString.match(/rgba?\(.*?,\s*([\d.]+)\)/);
-  return match ? parseFloat(match[1]) : 1;
+function applyBackgroundColor() {
+  if (!selectedElement) return;
+
+  const hex = propBg.value;
+  const opacity = bgOpacityInput.value / 100;
+
+  selectedElement.dataset.bgOpacity = opacity;
+
+  // ONLY background color controls bg opacity
+  selectedElement.style.backgroundColor = `rgba(
+    ${parseInt(hex.slice(1, 3), 16)},
+    ${parseInt(hex.slice(3, 5), 16)},
+    ${parseInt(hex.slice(5, 7), 16)},
+    ${opacity}
+  )`;
+
+  bgOpacityValue.textContent = bgOpacityInput.value + "%";
+  saveToLocalStorage();
 }
 
-function applyBackgroundColor() {
-  if (selectedElement) {
-    const hex = propBg.value;
-    const opacity = bgOpacityInput.value / 100;
-    selectedElement.style.backgroundColor = hexToRgba(hex, opacity);
-    bgOpacityValue.textContent = bgOpacityInput.value + "%";
-    saveToLocalStorage();
-  }
+function updateRangeFill(range) {
+  range.style.setProperty("--fill", range.value + "%");
 }
 
 function propOnInput() {
-
   propWidth.oninput = () => {
     if (selectedElement) {
       selectedElement.style.width = propWidth.value + "px";
@@ -248,9 +276,10 @@ function propOnInput() {
     applyBackgroundColor();
   };
 
-  bgOpacityInput.oninput = () => {
-    applyBackgroundColor();
-  };
+ bgOpacityInput.oninput = () => {
+  updateRangeFill(bgOpacityInput);
+  applyBackgroundColor();
+};
 
   propText.oninput = () => {
     if (selectedElement && selectedElement.dataset.type === "text") {
@@ -274,10 +303,11 @@ function propOnInput() {
   };
 
   propOpacity.oninput = () => {
+    updateRangeFill(propOpacity);
+
     if (selectedElement) {
       const opacityPercent = parseInt(propOpacity.value);
-      const opacity = opacityPercent / 100;
-      selectedElement.style.opacity = opacity;
+      selectedElement.style.opacity = opacityPercent / 100;
       opacityValue.textContent = opacityPercent + "%";
       saveToLocalStorage();
     }
@@ -295,7 +325,7 @@ function propOnInput() {
   };
 }
 
-propOnInput()
+propOnInput();
 
 function applyRotation(element, degrees) {
   element.style.transform = `rotate(${degrees}deg)`;
@@ -315,6 +345,8 @@ function saveToLocalStorage() {
       height: el.style.height,
       backgroundColor: el.style.backgroundColor || "#999999",
       rotation: el.dataset.rotation || "0",
+      backgroundOpacity: el.dataset.bgOpacity || 1,
+      opacity: el.style.opacity !== "" ? el.style.opacity : 1,
     };
 
     if (el.dataset.type === "text") {
@@ -343,6 +375,9 @@ function loadFromLocalStorage() {
     el.style.width = item.width;
     el.style.height = item.height;
     el.style.backgroundColor = item.backgroundColor || "#999999";
+    el.dataset.bgOpacity = item.backgroundOpacity || 1;
+    // ✅ FIX: Set element opacity separately, not from background opacity
+    el.style.opacity = item.opacity !== undefined ? item.opacity : 1;
 
     const rotation = item.rotation || "0";
     el.dataset.rotation = rotation;
@@ -357,7 +392,6 @@ function loadFromLocalStorage() {
       el.style.color = item.color || "#ffffff";
       el.contentEditable = "false";
     }
-
 
     const match = item.id.match(/\d+/);
     if (match) {
@@ -387,6 +421,7 @@ function createRectangle(x, y, width, height) {
   rect.style.height = height + "px";
   rect.style.backgroundColor = "#999999";
   rect.dataset.rotation = "0";
+  rect.dataset.bgOpacity = 1;
 
   canvas.appendChild(rect);
   attachElementEvents(rect);
@@ -436,6 +471,28 @@ function createText(x, y) {
   return text;
 }
 
+
+function getElementAtPoint(x, y) {
+  const elements = Array.from(document.querySelectorAll(".element"));
+  // Reverse to check top-most elements first (higher z-index)
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i];
+    const rect = el.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    
+    // Adjust for canvas scroll and position
+    const elLeft = rect.left - canvasRect.left + canvas.scrollLeft;
+    const elTop = rect.top - canvasRect.top + canvas.scrollTop;
+    const elRight = elLeft + el.offsetWidth;
+    const elBottom = elTop + el.offsetHeight;
+    
+    if (x >= elLeft && x <= elRight && y >= elTop && y <= elBottom) {
+      return el;
+    }
+  }
+  return null;
+}
+
 // slection
 
 function selectElement(el) {
@@ -472,10 +529,8 @@ function deselectElement() {
   updateLayersPanel();
 }
 
-
-
 canvas.addEventListener("mousedown", (e) => {
-  // Ignore if clicking on an element, handle, or if already drawing/resizing/rotating
+
   if (e.target !== canvas || isResizing || isRotating) return;
 
   const rect = canvas.getBoundingClientRect();
@@ -483,7 +538,7 @@ canvas.addEventListener("mousedown", (e) => {
   const y = e.clientY - rect.top + canvas.scrollTop;
 
   if (currentTool === "rectangle") {
-    // Start drawing rectangle
+
     isDrawing = true;
     startX = x;
     startY = y;
@@ -497,20 +552,28 @@ canvas.addEventListener("mousedown", (e) => {
     currentRect.style.height = "0px";
     currentRect.style.backgroundColor = "#999999";
     currentRect.style.border = "2px dashed #3b82f6";
-    currentRect.style.pointerEvents = "none"; // Don't interfere with drawing
+    currentRect.style.pointerEvents = "none"; 
     canvas.appendChild(currentRect);
-
   } else if (currentTool === "text") {
-    // Create text element
-    createText(x, y);
+   
+    const elementAtPoint = getElementAtPoint(x, y);
+    console.log(elementAtPoint);
+    
+    
+    if (elementAtPoint) {
+     
+      createText(x, y);
+    } else {
+ 
+      createText(x, y);
+    }
 
-    // Auto-switch to cursor tool
+
     currentTool = "cursor";
     updateToolbarActive();
     canvas.classList.remove("draw-text");
-
   } else if (currentTool === "cursor") {
-    // Deselect if clicking on canvas
+
     deselectElement();
   }
 });
@@ -540,25 +603,25 @@ canvas.addEventListener("mouseup", (e) => {
     const width = parseInt(currentRect.style.width);
     const height = parseInt(currentRect.style.height);
 
-    // Only create if rectangle has size
+
     if (width > 5 && height > 5) {
       currentRect.dataset.type = "rectangle";
       currentRect.id = `rect-${elementCounter++}`;
       currentRect.dataset.rotation = "0";
+      currentRect.dataset.bgOpacity = 1;
       currentRect.style.border = "1px solid #666";
-      currentRect.style.pointerEvents = "auto"; // Re-enable pointer events
+      currentRect.style.pointerEvents = "auto";
 
       attachElementEvents(currentRect);
       selectElement(currentRect);
       updateLayersPanel();
       saveToLocalStorage();
 
-      // Auto-switch to cursor tool
       currentTool = "cursor";
       updateToolbarActive();
       canvas.classList.remove("draw-rectangle");
     } else {
-      // Remove if too small
+
       currentRect.remove();
     }
 
@@ -566,43 +629,62 @@ canvas.addEventListener("mouseup", (e) => {
   }
 });
 
-
 function attachElementEvents(el) {
   el.addEventListener("mousedown", (e) => {
-    // Don't interfere with resize/rotate handles
-    if (e.target.classList.contains("resize-handle") ||
-      e.target.classList.contains("rotate-handle")) {
+
+    // 🔴 TEXT TOOL ACTIVE → yahin se text create hoga (ELEMENT ke upar bhi)
+    if (currentTool === "text") {
+      e.preventDefault();
+      e.stopPropagation();
+
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left + canvas.scrollLeft;
+      const y = e.clientY - rect.top + canvas.scrollTop;
+
+      createText(x, y);
+
+      currentTool = "cursor";
+      updateToolbarActive();
+      canvas.classList.remove("draw-text");
       return;
     }
 
-    // If text element and contentEditable, don't drag
+    // resize / rotate handles pe kuch mat karo
+    if (
+      e.target.classList.contains("resize-handle") ||
+      e.target.classList.contains("rotate-handle")
+    ) {
+      return;
+    }
+
+    // text edit mode me ho to drag/select mat karo
     if (el.dataset.type === "text" && el.contentEditable === "true") {
       return;
     }
 
     e.stopPropagation();
-    e.preventDefault(); // Prevent text selection while dragging
+    e.preventDefault();
 
-    // Select element
+    // 🖱️ CURSOR TOOL → normal select + drag
     if (currentTool === "cursor") {
       selectElement(el);
 
-      // Start dragging
       isDragging = true;
       const rect = canvas.getBoundingClientRect();
-      dragOffsetX = e.clientX - rect.left - parseInt(el.style.left) + canvas.scrollLeft;
-      dragOffsetY = e.clientY - rect.top - parseInt(el.style.top) + canvas.scrollTop;
+      dragOffsetX =
+        e.clientX - rect.left - parseInt(el.style.left) + canvas.scrollLeft;
+      dragOffsetY =
+        e.clientY - rect.top - parseInt(el.style.top) + canvas.scrollTop;
     }
   });
 
-  // Double click on text to edit
+  // ✏️ Double click → text edit
   el.addEventListener("dblclick", (e) => {
     if (el.dataset.type === "text") {
       e.stopPropagation();
       el.contentEditable = "true";
       el.focus();
 
-      // Select all text
       const range = document.createRange();
       range.selectNodeContents(el);
       const selection = window.getSelection();
@@ -611,7 +693,7 @@ function attachElementEvents(el) {
     }
   });
 
-  // When text loses focus, save and disable editing
+  // 💾 text blur & input handling
   if (el.dataset.type === "text") {
     el.addEventListener("blur", () => {
       el.contentEditable = "false";
@@ -624,7 +706,8 @@ function attachElementEvents(el) {
   }
 }
 
-// Global mouse events for dragging
+
+//dragging
 function dragging() {
   document.addEventListener("mousemove", (e) => {
     if (isDragging && selectedElement && !isResizing && !isRotating) {
@@ -647,32 +730,29 @@ function dragging() {
   });
 }
 
-dragging()
+dragging();
 
 // keyboard
-// Helper function to check if focus is on an input element
-function keyboard() {
 
+function keyboard() {
   function isFocusOnInput() {
     const activeElement = document.activeElement;
     if (!activeElement) return false;
 
     const tagName = activeElement.tagName.toLowerCase();
-    const isInput = tagName === 'input' || tagName === 'textarea';
-    const isContentEditable = activeElement.contentEditable === 'true';
+    const isInput = tagName === "input" || tagName === "textarea";
+    const isContentEditable = activeElement.contentEditable === "true";
 
     return isInput || isContentEditable;
   }
 
   document.addEventListener("keydown", (e) => {
-    // CRITICAL: Don't handle keyboard shortcuts if user is typing in an input field
-    // This prevents backspace from deleting elements while typing in properties panel
     if (isFocusOnInput()) {
-      // Allow normal typing behavior in input fields
+ 
       return;
     }
 
-    // Delete element - only when NOT typing in an input
+
     if (e.key === "Delete" || e.key === "Backspace") {
       if (selectedElement) {
         e.preventDefault();
@@ -685,7 +765,7 @@ function keyboard() {
       }
     }
 
-    // Escape key - deselect or exit text editing
+ 
     if (e.key === "Escape") {
       if (selectedElement && selectedElement.contentEditable === "true") {
         selectedElement.blur();
@@ -695,7 +775,7 @@ function keyboard() {
       return;
     }
 
-    // Arrow key movement - only when element is selected and not editing
+
     if (!selectedElement) return;
 
     let moved = false;
@@ -705,13 +785,12 @@ function keyboard() {
       const newLeft = currentLeft - (e.shiftKey ? 10 : 1);
       selectedElement.style.left = Math.max(0, newLeft) + "px";
 
-
       moved = true;
     }
 
     if (e.key === "ArrowRight") {
       const currentLeft = parseInt(selectedElement.style.left) || 0;
-      selectedElement.style.left = (currentLeft + (e.shiftKey ? 10 : 1)) + "px";
+      selectedElement.style.left = currentLeft + (e.shiftKey ? 10 : 1) + "px";
       moved = true;
     }
 
@@ -724,7 +803,7 @@ function keyboard() {
 
     if (e.key === "ArrowDown") {
       const currentTop = parseInt(selectedElement.style.top) || 0;
-      selectedElement.style.top = (currentTop + (e.shiftKey ? 10 : 1)) + "px";
+      selectedElement.style.top = currentTop + (e.shiftKey ? 10 : 1) + "px";
       moved = true;
     }
 
@@ -736,7 +815,7 @@ function keyboard() {
   });
 }
 
-keyboard()
+keyboard();
 
 // resizing
 
@@ -810,9 +889,6 @@ function startResize(e, el, corner) {
   document.addEventListener("mouseup", up);
 }
 
-
-
-
 function removeHandles(el) {
   el.querySelectorAll(".resize-handle").forEach((h) => h.remove());
   el.querySelectorAll(".rotate-handle").forEach((h) => h.remove());
@@ -858,7 +934,7 @@ function startRotate(e, el) {
     const deltaAngle = angle - initialAngle;
     let newRotation = currentRotation + deltaAngle;
 
-    // Snap to 15 degree increments if shift is held
+
     if (ev.shiftKey) {
       newRotation = Math.round(newRotation / 15) * 15;
     }
@@ -880,9 +956,6 @@ function startRotate(e, el) {
   document.addEventListener("mousemove", move);
   document.addEventListener("mouseup", up);
 }
-
-
-
 
 // export
 function designExport() {
@@ -977,8 +1050,7 @@ function designExport() {
   }
 }
 
-designExport()
-
+designExport();
 
 loadFromLocalStorage();
 updateToolbarActive();

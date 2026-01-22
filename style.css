@@ -23,6 +23,9 @@ body {
   border-bottom: 1px solid #333;
   display: flex;
   gap: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 #toolbar button {
@@ -172,7 +175,12 @@ body {
 .text-element[contenteditable="true"] {
   background: rgba(255, 255, 255, 0);
   border: 1px dashed #3b82f6;
-  cursor: text;
+  cursor: text ;
+}
+
+#canvas.draw-text,
+#canvas.draw-text * {
+  cursor: text !important;
 }
 
 .selected {
@@ -313,6 +321,37 @@ body {
   padding: 4px;
   cursor: pointer;
 }
+#properties input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(
+    to right,
+    #3b82f6 0%,
+    #3b82f6 var(--fill),
+    #444 var(--fill),
+    #444 100%
+  );
+}
+
+#properties input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  background: #3b82f6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+#properties input[type="range"]::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: #3b82f6;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
 
 
 #export {
