@@ -1,3 +1,4 @@
+// Global editor state
 let currentTool = "cursor";
 let selectedElement = null;
 let isDragging = false;
@@ -17,10 +18,12 @@ let currentRotation = 0;
 
 let elementCounter = 0;
 
+// DOM references
 const canvas = document.getElementById("canvas");
 const layersList = document.getElementById("layers-list");
 const propWidth = document.getElementById("prop-width");
 const propHeight = document.getElementById("prop-height");
+
 const propBg = document.getElementById("prop-bg");
 const propText = document.getElementById("prop-text");
 const propFontSize = document.getElementById("prop-font-size");
@@ -30,7 +33,14 @@ const propOpacity = document.getElementById("prop-opacity");
 const opacityValue = document.getElementById("opacity-value");
 const bgOpacityInput = document.getElementById("bg-prop-opacity");
 const bgOpacityValue = document.getElementById("bg-opacity-value");
+const borderToggle = document.getElementById("border-toggle");
+const borderWidth = document.getElementById("border-width");
+const borderColor = document.getElementById("border-color");
 
+const borderRadius = document.getElementById("border-radius");
+const toggleText = document.getElementsByClassName("toggle-text");
+
+// Tool selection logic
 function toolSelection() {
   document.getElementById("tool-cursor").onclick = () => {
     currentTool = "cursor";
@@ -68,7 +78,7 @@ function updateToolbarActive() {
   }
 }
 
-// layer
+// Layers panel management
 function updateLayersPanel() {
   layersList.innerHTML = "";
   const elements = Array.from(document.querySelectorAll(".element"));
@@ -130,7 +140,7 @@ document.getElementById("layer-down").onclick = () => {
   }
 };
 
-// properties
+// Properties panel sync
 function updatePropertiesPanel() {
   if (!selectedElement) {
     propWidth.value = "";
@@ -153,6 +163,13 @@ function updatePropertiesPanel() {
     propFontColor.disabled = true;
 
     propRotation.value = 0;
+
+    // Reset border controls
+    borderToggle.checked = false;
+    borderWidth.value = 1;
+    borderColor.value = "#666666";
+    borderRadius.value = 0;
+
     return;
   }
 
@@ -179,7 +196,7 @@ function updatePropertiesPanel() {
   const rotation = rotateMatch ? parseFloat(rotateMatch[1]) : 0;
   propRotation.value = Math.round(rotation);
 
-  // ✅ element opacity (ONLY from style.opacity)
+  //  element opacity (ONLY from style.opacity)
   const elOpacity =
     selectedElement.style.opacity !== ""
       ? parseFloat(selectedElement.style.opacity)
@@ -211,8 +228,19 @@ function updatePropertiesPanel() {
     propFontColor.value = "#000000";
     propFontColor.disabled = true;
   }
-}
 
+  // ✅ Update border controls from dataset
+  const borderEnabled = selectedElement.dataset.borderEnabled === "true";
+  borderToggle.checked = borderEnabled;
+
+  borderWidth.value = selectedElement.dataset.borderWidth || "1";
+  borderColor.value = selectedElement.dataset.borderColor || "#666666";
+  borderRadius.value = selectedElement.dataset.borderRadius || "0";
+
+  updateRangeFill(bgOpacityInput);
+  updateRangeFill(propOpacity);
+}
+// Utility helpers
 function rgbToHex(rgb) {
   if (rgb.startsWith("#")) return rgb;
 
@@ -257,6 +285,34 @@ function updateRangeFill(range) {
   range.style.setProperty("--fill", range.value + "%");
 }
 
+//  New border application functions
+function applyBorderStyles() {
+  if (!selectedElement) return;
+
+  const enabled = borderToggle.checked;
+  const width = borderWidth.value;
+  const color = borderColor.value;
+  const radius = borderRadius.value;
+
+  // Store in dataset
+  selectedElement.dataset.borderEnabled = enabled;
+  selectedElement.dataset.borderWidth = width;
+  selectedElement.dataset.borderColor = color;
+  selectedElement.dataset.borderRadius = radius;
+
+  // Apply border
+  if (enabled) {
+    selectedElement.style.border = `${width}px solid ${color}`;
+  } else {
+    selectedElement.style.border = "none";
+  }
+
+  // Apply border-radius (independent of border toggle)
+  selectedElement.style.borderRadius = `${radius}px`;
+
+  saveToLocalStorage();
+}
+
 function propOnInput() {
   propWidth.oninput = () => {
     if (selectedElement) {
@@ -276,10 +332,10 @@ function propOnInput() {
     applyBackgroundColor();
   };
 
- bgOpacityInput.oninput = () => {
-  updateRangeFill(bgOpacityInput);
-  applyBackgroundColor();
-};
+  bgOpacityInput.oninput = () => {
+    updateRangeFill(bgOpacityInput);
+    applyBackgroundColor();
+  };
 
   propText.oninput = () => {
     if (selectedElement && selectedElement.dataset.type === "text") {
@@ -303,6 +359,9 @@ function propOnInput() {
   };
 
   propOpacity.oninput = () => {
+    updateRangeFill(bgOpacityInput);
+    updateRangeFill(propOpacity);
+
     updateRangeFill(propOpacity);
 
     if (selectedElement) {
@@ -322,6 +381,23 @@ function propOnInput() {
       applyRotation(selectedElement, value);
       saveToLocalStorage();
     }
+  };
+
+  // ✅ Border control event listeners
+  borderToggle.onchange = () => {
+    applyBorderStyles();
+  };
+
+  borderWidth.oninput = () => {
+    applyBorderStyles();
+  };
+
+  borderColor.oninput = () => {
+    applyBorderStyles();
+  };
+
+  borderRadius.oninput = () => {
+    applyBorderStyles();
   };
 }
 
@@ -347,6 +423,11 @@ function saveToLocalStorage() {
       rotation: el.dataset.rotation || "0",
       backgroundOpacity: el.dataset.bgOpacity || 1,
       opacity: el.style.opacity !== "" ? el.style.opacity : 1,
+      // Save border properties
+      borderEnabled: el.dataset.borderEnabled || "false",
+      borderWidth: el.dataset.borderWidth || "1",
+      borderColor: el.dataset.borderColor || "#666666",
+      borderRadius: el.dataset.borderRadius || "0",
     };
 
     if (el.dataset.type === "text") {
@@ -376,12 +457,26 @@ function loadFromLocalStorage() {
     el.style.height = item.height;
     el.style.backgroundColor = item.backgroundColor || "#999999";
     el.dataset.bgOpacity = item.backgroundOpacity || 1;
-    // ✅ FIX: Set element opacity separately, not from background opacity
+    //  FIX: Set element opacity separately, not from background opacity
     el.style.opacity = item.opacity !== undefined ? item.opacity : 1;
 
     const rotation = item.rotation || "0";
     el.dataset.rotation = rotation;
     applyRotation(el, parseFloat(rotation));
+
+    //  Load border properties from localStorage
+    el.dataset.borderEnabled = item.borderEnabled || "false";
+    el.dataset.borderWidth = item.borderWidth || "1";
+    el.dataset.borderColor = item.borderColor || "#666666";
+    el.dataset.borderRadius = item.borderRadius || "0";
+
+    // Apply border styles
+    if (el.dataset.borderEnabled === "true") {
+      el.style.border = `${el.dataset.borderWidth}px solid ${el.dataset.borderColor}`;
+    } else {
+      el.style.border = "none";
+    }
+    el.style.borderRadius = `${el.dataset.borderRadius}px`;
 
     if (item.type === "rectangle") {
       el.classList.add("rectangle");
@@ -423,6 +518,14 @@ function createRectangle(x, y, width, height) {
   rect.dataset.rotation = "0";
   rect.dataset.bgOpacity = 1;
 
+  //  Initialize border properties
+  rect.dataset.borderEnabled = "false";
+  rect.dataset.borderWidth = "1";
+  rect.dataset.borderColor = "#666666";
+  rect.dataset.borderRadius = "0";
+  rect.style.border = "none";
+  rect.style.borderRadius = "0px";
+
   canvas.appendChild(rect);
   attachElementEvents(rect);
   selectElement(rect);
@@ -444,6 +547,14 @@ function createText(x, y) {
   text.innerText = "New Text";
   text.contentEditable = "false";
   text.dataset.rotation = "0";
+
+  // Initialize border properties for text
+  text.dataset.borderEnabled = "false";
+  text.dataset.borderWidth = "1";
+  text.dataset.borderColor = "#666666";
+  text.dataset.borderRadius = "0";
+  text.style.border = "none";
+  text.style.borderRadius = "0px";
 
   // Auto-size based on content
   text.style.width = "auto";
@@ -471,7 +582,6 @@ function createText(x, y) {
   return text;
 }
 
-
 function getElementAtPoint(x, y) {
   const elements = Array.from(document.querySelectorAll(".element"));
   // Reverse to check top-most elements first (higher z-index)
@@ -479,13 +589,13 @@ function getElementAtPoint(x, y) {
     const el = elements[i];
     const rect = el.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
-    
+
     // Adjust for canvas scroll and position
     const elLeft = rect.left - canvasRect.left + canvas.scrollLeft;
     const elTop = rect.top - canvasRect.top + canvas.scrollTop;
     const elRight = elLeft + el.offsetWidth;
     const elBottom = elTop + el.offsetHeight;
-    
+
     if (x >= elLeft && x <= elRight && y >= elTop && y <= elBottom) {
       return el;
     }
@@ -530,15 +640,13 @@ function deselectElement() {
 }
 
 canvas.addEventListener("mousedown", (e) => {
-
-  if (e.target !== canvas || isResizing || isRotating) return;
+  if (isResizing || isRotating) return;
 
   const rect = canvas.getBoundingClientRect();
   const x = e.clientX - rect.left + canvas.scrollLeft;
   const y = e.clientY - rect.top + canvas.scrollTop;
 
   if (currentTool === "rectangle") {
-
     isDrawing = true;
     startX = x;
     startY = y;
@@ -552,28 +660,22 @@ canvas.addEventListener("mousedown", (e) => {
     currentRect.style.height = "0px";
     currentRect.style.backgroundColor = "#999999";
     currentRect.style.border = "2px dashed #3b82f6";
-    currentRect.style.pointerEvents = "none"; 
+    currentRect.style.pointerEvents = "none";
     canvas.appendChild(currentRect);
   } else if (currentTool === "text") {
-   
     const elementAtPoint = getElementAtPoint(x, y);
     console.log(elementAtPoint);
-    
-    
+
     if (elementAtPoint) {
-     
       createText(x, y);
     } else {
- 
       createText(x, y);
     }
-
 
     currentTool = "cursor";
     updateToolbarActive();
     canvas.classList.remove("draw-text");
   } else if (currentTool === "cursor") {
-
     deselectElement();
   }
 });
@@ -603,13 +705,19 @@ canvas.addEventListener("mouseup", (e) => {
     const width = parseInt(currentRect.style.width);
     const height = parseInt(currentRect.style.height);
 
-
     if (width > 5 && height > 5) {
       currentRect.dataset.type = "rectangle";
       currentRect.id = `rect-${elementCounter++}`;
       currentRect.dataset.rotation = "0";
       currentRect.dataset.bgOpacity = 1;
-      currentRect.style.border = "1px solid #666";
+
+      //  Initialize border properties for newly drawn rectangle
+      currentRect.dataset.borderEnabled = "false";
+      currentRect.dataset.borderWidth = "1";
+      currentRect.dataset.borderColor = "#666666";
+      currentRect.dataset.borderRadius = "0";
+      currentRect.style.border = "none";
+      currentRect.style.borderRadius = "0px";
       currentRect.style.pointerEvents = "auto";
 
       attachElementEvents(currentRect);
@@ -621,7 +729,6 @@ canvas.addEventListener("mouseup", (e) => {
       updateToolbarActive();
       canvas.classList.remove("draw-rectangle");
     } else {
-
       currentRect.remove();
     }
 
@@ -631,8 +738,10 @@ canvas.addEventListener("mouseup", (e) => {
 
 function attachElementEvents(el) {
   el.addEventListener("mousedown", (e) => {
+    if (currentTool === "rectangle") {
+      return;
+    }
 
-    // 🔴 TEXT TOOL ACTIVE → yahin se text create hoga (ELEMENT ke upar bhi)
     if (currentTool === "text") {
       e.preventDefault();
       e.stopPropagation();
@@ -649,7 +758,6 @@ function attachElementEvents(el) {
       return;
     }
 
-    // resize / rotate handles pe kuch mat karo
     if (
       e.target.classList.contains("resize-handle") ||
       e.target.classList.contains("rotate-handle")
@@ -657,7 +765,6 @@ function attachElementEvents(el) {
       return;
     }
 
-    // text edit mode me ho to drag/select mat karo
     if (el.dataset.type === "text" && el.contentEditable === "true") {
       return;
     }
@@ -665,7 +772,6 @@ function attachElementEvents(el) {
     e.stopPropagation();
     e.preventDefault();
 
-    // 🖱️ CURSOR TOOL → normal select + drag
     if (currentTool === "cursor") {
       selectElement(el);
 
@@ -678,7 +784,6 @@ function attachElementEvents(el) {
     }
   });
 
-  // ✏️ Double click → text edit
   el.addEventListener("dblclick", (e) => {
     if (el.dataset.type === "text") {
       e.stopPropagation();
@@ -693,7 +798,6 @@ function attachElementEvents(el) {
     }
   });
 
-  // 💾 text blur & input handling
   if (el.dataset.type === "text") {
     el.addEventListener("blur", () => {
       el.contentEditable = "false";
@@ -705,7 +809,6 @@ function attachElementEvents(el) {
     });
   }
 }
-
 
 //dragging
 function dragging() {
@@ -732,8 +835,7 @@ function dragging() {
 
 dragging();
 
-// keyboard
-
+// Keyboard controls
 function keyboard() {
   function isFocusOnInput() {
     const activeElement = document.activeElement;
@@ -748,10 +850,8 @@ function keyboard() {
 
   document.addEventListener("keydown", (e) => {
     if (isFocusOnInput()) {
- 
       return;
     }
-
 
     if (e.key === "Delete" || e.key === "Backspace") {
       if (selectedElement) {
@@ -765,7 +865,6 @@ function keyboard() {
       }
     }
 
- 
     if (e.key === "Escape") {
       if (selectedElement && selectedElement.contentEditable === "true") {
         selectedElement.blur();
@@ -775,14 +874,13 @@ function keyboard() {
       return;
     }
 
-
     if (!selectedElement) return;
 
     let moved = false;
 
     if (e.key === "ArrowLeft") {
       const currentLeft = parseInt(selectedElement.style.left) || 0;
-      const newLeft = currentLeft - (e.shiftKey ? 10 : 1);
+      const newLeft = currentLeft - (e.shiftKey ? 10 : 5);
       selectedElement.style.left = Math.max(0, newLeft) + "px";
 
       moved = true;
@@ -790,20 +888,20 @@ function keyboard() {
 
     if (e.key === "ArrowRight") {
       const currentLeft = parseInt(selectedElement.style.left) || 0;
-      selectedElement.style.left = currentLeft + (e.shiftKey ? 10 : 1) + "px";
+      selectedElement.style.left = currentLeft + (e.shiftKey ? 10 : 5) + "px";
       moved = true;
     }
 
     if (e.key === "ArrowUp") {
       const currentTop = parseInt(selectedElement.style.top) || 0;
-      const newTop = currentTop - (e.shiftKey ? 10 : 1);
+      const newTop = currentTop - (e.shiftKey ? 10 : 5);
       selectedElement.style.top = Math.max(0, newTop) + "px";
       moved = true;
     }
 
     if (e.key === "ArrowDown") {
       const currentTop = parseInt(selectedElement.style.top) || 0;
-      selectedElement.style.top = currentTop + (e.shiftKey ? 10 : 1) + "px";
+      selectedElement.style.top = currentTop + (e.shiftKey ? 10 : 5) + "px";
       moved = true;
     }
 
@@ -934,7 +1032,6 @@ function startRotate(e, el) {
     const deltaAngle = angle - initialAngle;
     let newRotation = currentRotation + deltaAngle;
 
-
     if (ev.shiftKey) {
       newRotation = Math.round(newRotation / 15) * 15;
     }
@@ -975,6 +1072,14 @@ function designExport() {
         },
         backgroundColor: el.style.backgroundColor,
         rotation: el.dataset.rotation || "0",
+        opacity: el.style.opacity !== "" ? el.style.opacity : "1",
+        // ✅ Include border properties in JSON export
+        border: {
+          enabled: el.dataset.borderEnabled === "true",
+          width: el.dataset.borderWidth || "1",
+          color: el.dataset.borderColor || "#666666",
+          radius: el.dataset.borderRadius || "0",
+        },
       };
 
       if (el.dataset.type === "text") {
@@ -1020,7 +1125,22 @@ function designExport() {
     document.querySelectorAll(".element").forEach((el) => {
       const type = el.dataset.type;
       const rotation = el.dataset.rotation || "0";
-      let styles = `left: ${el.style.left}; top: ${el.style.top}; width: ${el.style.width}; height: ${el.style.height}; background-color: ${el.style.backgroundColor}; transform: rotate(${rotation}deg);`;
+      const opacity = el.style.opacity !== "" ? el.style.opacity : "1";
+
+      //  Include border in HTML export
+      const borderEnabled = el.dataset.borderEnabled === "true";
+      const borderWidth = el.dataset.borderWidth || "1";
+      const borderColor = el.dataset.borderColor || "#666666";
+      const borderRadius = el.dataset.borderRadius || "0";
+
+      let borderStyle = "";
+      if (borderEnabled) {
+        borderStyle = `border: ${borderWidth}px solid ${borderColor};`;
+      } else {
+        borderStyle = "border: none;";
+      }
+
+      let styles = `left: ${el.style.left}; top: ${el.style.top}; width: ${el.style.width}; height: ${el.style.height}; background-color: ${el.style.backgroundColor}; transform: rotate(${rotation}deg); opacity: ${opacity}; ${borderStyle} border-radius: ${borderRadius}px;`;
 
       if (type === "text") {
         styles += ` font-size: ${el.style.fontSize}; color: ${el.style.color}; padding: 8px;`;
@@ -1054,3 +1174,6 @@ designExport();
 
 loadFromLocalStorage();
 updateToolbarActive();
+
+updateRangeFill(bgOpacityInput);
+updateRangeFill(propOpacity);

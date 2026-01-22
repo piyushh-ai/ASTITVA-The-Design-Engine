@@ -1,93 +1,156 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASTITVA – The Design Engine</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ASTITVA — The Design Engine</title>
-  <link rel="stylesheet" href="style.css" />
-</head>
-
-<body>
-
-  <div id="app">
-
-    <div id="toolbar">
-      <button id="tool-cursor" class="active">Cursor</button>
-      <button id="tool-rect">Rectangle</button>
-      <button id="tool-text">Text</button>
-    </div>
-
-
-    <div id="workspace">
-
-      <div id="layers-panel">
-        <h3>Layers</h3>
-        <ul id="layers-list"></ul>
-        <button id="layer-up">⬆ Move Up</button>
-        <button id="layer-down">⬇ Move Down</button>
+  <body>
+    <div id="app">
+      <div id="toolbar">
+        <button id="tool-cursor" class="active"><img src="./assets/mouse-pointer-2 (3).png" alt=""></button>
+        <button id="tool-rect"><div id="Rectangle"></div></button>
+        <button id="tool-text">T</button>
       </div>
 
-
-      <div id="canvas"></div>
-
-
-      <div id="properties">
-        <h3>Properties</h3>
-
-        <div>
-          <label>Width</label>
-          <input type="number" id="prop-width" min="1" />
+      <div id="workspace">
+        <div id="layers-panel">
+          <h3>Layers</h3>
+          <ul id="layers-list"></ul>
+          <button id="layer-up">↑ Move Up</button>
+          <button id="layer-down">↓ Move Down</button>
         </div>
 
-        <div>
-          <label>Height</label>
-          <input type="number" id="prop-height" min="1" />
-        </div>
+        <div id="canvas"></div>
 
-        <div>
-          <label>Background Color</label>
-          <input type="color" id="prop-bg" value="#999999" />
-        </div>
-        <div>
-          <label>Background Opacity <span id="bg-opacity-value">100%</span></label>
-          <input type="range" id="bg-prop-opacity" min="0" max="100" value="100" />
-        </div>
+        <div id="properties">
+          <h3>Properties</h3>
 
-        <div>
-          <label>Text Content</label>
-          <input type="text" id="prop-text" disabled />
-        </div>
+          <div>
+            <label>Width</label>
+            <input type="number" id="prop-width" min="1" />
+          </div>
 
-        <div>
-          <label>Font Size</label>
-          <input type="number" id="prop-font-size" min="8" max="200" disabled />
-        </div>
+          <div>
+            <label>Height</label>
+            <input type="number" id="prop-height" min="1" />
+          </div>
 
-        <div>
-          <label>Font Color</label>
-          <input type="color" id="prop-font-color" value="#ffffff" disabled />
-        </div>
+          <div>
+            <label>Background Color</label>
+            <input type="color" id="prop-bg" value="#999999" />
+          </div>
 
-        <div>
-          <label>Rotation (degrees)</label>
-          <input type="number" id="prop-rotation" min="-360" max="360" value="0" />
+          <div>
+            <label
+              >Background Opacity <span id="bg-opacity-value">100%</span></label
+            >
+            <input
+              type="range"
+              id="bg-prop-opacity"
+              min="0"
+              max="100"
+              value="100"
+            />
+          </div>
+
+          <div>
+            <label>Text Content</label>
+            <input type="text" id="prop-text" disabled />
+          </div>
+
+          <div>
+            <label>Font Size</label>
+            <input
+              type="number"
+              id="prop-font-size"
+              min="8"
+              max="200"
+              disabled
+            />
+          </div>
+
+          <div>
+            <label>Font Color</label>
+            <input type="color" id="prop-font-color" value="#ffffff" disabled />
+          </div>
+
+          <div>
+            <label>Rotation (degrees)</label>
+            <input
+              type="number"
+              id="prop-rotation"
+              min="-360"
+              max="360"
+              value="0"
+            />
+          </div>
+
+          <div>
+            <label>Opacity <span id="opacity-value">100%</span></label>
+            <input
+              type="range"
+              id="prop-opacity"
+              min="0"
+              max="100"
+              value="100"
+            />
+          </div>
+
+          <!-- Border Controls -->
+          <div class="border-section">
+            <h3>Border</h3>
+
+            <div class="border-toggle-container">
+              <label class="toggle-label">
+                <input type="checkbox" id="border-toggle" />
+                <span class="toggle-slider"></span>
+                <span class="toggle-text">Enable Border</span>
+              </label>
+            </div>
+
+            <div>
+              <label>Border Width (px)</label>
+              <input
+                type="number"
+                id="border-width"
+                min="0"
+                max="50"
+                value="1"
+              />
+            </div>
+
+            <div>
+              <label>Border Color</label>
+              <input type="color" id="border-color" value="#666666" />
+            </div>
+
+            <div>
+              <label>Border Radius (px)</label>
+              <input
+                type="number"
+                id="border-radius"
+                min="0"
+                max="500"
+                value="0"
+              />
+            </div>
+          </div>
         </div>
-        <div>
-          <label>Opacity <span id="opacity-value">100%</span></label>
-          <input type="range" id="prop-opacity" min="0" max="100" value="100" />
-        </div>
+      </div>
+
+      <div id="export">
+        <button id="export-json">
+          <img src="./assets/file.png" alt="" /> Export JSON
+        </button>
+        <button id="export-html">
+          <img src="./assets/files.png" alt="" /> Export HTML
+        </button>
       </div>
     </div>
 
-
-    <div id="export">
-      <button id="export-json"><img src="./assets/file.png" alt=""> Export JSON</button>
-      <button id="export-html"><img src="./assets/files.png" alt="">  Export HTML</button>
-    </div>
-  </div>
-
-  <script src="script.js"></script>
-</body>
-
+    <script src="script.js"></script>
+  </body>
 </html>
