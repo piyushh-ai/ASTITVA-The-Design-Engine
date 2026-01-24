@@ -181,7 +181,7 @@ function updatePropertiesPanel() {
   const bgColor = selectedElement.style.backgroundColor || "#999999";
   propBg.value = rgbToHex(bgColor);
 
-  // ✅ background opacity (ONLY from dataset)
+  //  background opacity (ONLY from dataset)
   const bgOpacity = selectedElement.dataset.bgOpacity
     ? parseFloat(selectedElement.dataset.bgOpacity)
     : 1;
@@ -229,7 +229,7 @@ function updatePropertiesPanel() {
     propFontColor.disabled = true;
   }
 
-  // ✅ Update border controls from dataset
+  // Update border controls from dataset
   const borderEnabled = selectedElement.dataset.borderEnabled === "true";
   borderToggle.checked = borderEnabled;
 
@@ -1073,7 +1073,7 @@ function designExport() {
         backgroundColor: el.style.backgroundColor,
         rotation: el.dataset.rotation || "0",
         opacity: el.style.opacity !== "" ? el.style.opacity : "1",
-        // ✅ Include border properties in JSON export
+        //  Include border properties in JSON export
         border: {
           enabled: el.dataset.borderEnabled === "true",
           width: el.dataset.borderWidth || "1",
