@@ -344,12 +344,24 @@ function propOnInput() {
     }
   };
 
-  propFontSize.oninput = () => {
-    if (selectedElement && selectedElement.dataset.type === "text") {
-      selectedElement.style.fontSize = propFontSize.value + "px";
-      saveToLocalStorage();
-    }
-  };
+propFontSize.oninput = () => {
+  if (selectedElement?.dataset.type === "text") {
+    const size = parseInt(propFontSize.value);
+
+    selectedElement.style.fontSize = size + "px";
+
+    // 🔥 NOW width + height dono adjust honge
+    fitTextBoxToContent(selectedElement);
+
+    selectedElement.dataset.baseFontSize = size;
+    selectedElement.dataset.baseWidth = selectedElement.offsetWidth;
+
+    saveToLocalStorage();
+    updatePropertiesPanel();
+  }
+};
+
+
 
   propFontColor.oninput = () => {
     if (selectedElement && selectedElement.dataset.type === "text") {
@@ -557,8 +569,8 @@ function createText(x, y) {
   text.style.borderRadius = "0px";
 
   // Auto-size based on content
-  text.style.width = "auto";
-  text.style.height = "auto";
+  text.style.width = "150px";
+text.style.height = "auto";
 
   canvas.appendChild(text);
   attachElementEvents(text);
@@ -579,8 +591,30 @@ function createText(x, y) {
     selection.addRange(range);
   }, 10);
 
+  text.dataset.baseWidth = text.offsetWidth || 100;
+text.dataset.baseFontSize = 16;
+
   return text;
 }
+function fitTextBoxToContent(el) {
+  if (!el || el.dataset.type !== "text") return;
+
+  // reset size to measure natural text size
+  el.style.width = "auto";
+  el.style.height = "auto";
+
+  const paddingX = 16; // 8px left + right
+  const paddingY = 16; // 8px top + bottom
+
+  const newWidth = el.scrollWidth + paddingX;
+  const newHeight = el.scrollHeight + paddingY;
+
+  el.style.width = newWidth + "px";
+  el.style.height = newHeight + "px";
+}
+
+
+
 
 function getElementAtPoint(x, y) {
   const elements = Array.from(document.querySelectorAll(".element"));
@@ -615,6 +649,11 @@ function selectElement(el) {
   selectedElement = el;
   el.classList.add("selected");
 
+  if (el.dataset.type === "text") {
+  el.dataset.baseWidth = el.offsetWidth;
+  el.dataset.baseFontSize = parseInt(el.style.fontSize) || 16;
+}
+
   // Add handles
   addResizeHandles(el);
   addRotateHandle(el);
@@ -633,6 +672,8 @@ function deselectElement() {
   if (selectedElement.dataset.type === "text") {
     selectedElement.contentEditable = "false";
   }
+
+
 
   selectedElement = null;
   updatePropertiesPanel();
@@ -971,6 +1012,20 @@ function startResize(e, el, corner) {
       el.style.height = newHeight + "px";
       el.style.left = sl + (sw - newWidth) + "px";
     }
+    // 🔥 Auto font resize for text elements
+if (el.dataset.type === "text") {
+  const baseWidth = parseFloat(el.dataset.baseWidth);
+  const baseFontSize = parseFloat(el.dataset.baseFontSize);
+
+  if (baseWidth > 0) {
+    const scale = el.offsetWidth / baseWidth;
+    const newFontSize = Math.max(8, Math.round(baseFontSize * scale));
+
+    el.style.fontSize = newFontSize + "px";
+    propFontSize.value = newFontSize;
+  }
+}
+
 
     updatePropertiesPanel();
   }
